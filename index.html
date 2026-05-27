@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PM Exhaust Air Fan v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ── RESET ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0; padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html { touch-action: manipulation; }
+body {
+  font-family: 'Sarabun', sans-serif;
+  background: #0a0f1e;
+  color: #e2f0ea;
+  min-height: 100vh;
+  padding-bottom: 80px;
+  background-image:
+    radial-gradient(ellipse at 10% 20%, rgba(0,255,157,.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 90% 80%, rgba(0,204,122,.05) 0%, transparent 50%);
+}
+
+/* ── HEADER ── */
+.hdr {
+  background: linear-gradient(135deg,#050e0a,#0a1f14,#050e0a);
+  border-bottom: 2px solid #00cc7a;
+  padding: 28px 20px 22px;
+  text-align: center;
+}
+.hdr-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(0,255,157,.08); border: 1px solid rgba(0,255,157,.3);
+  border-radius: 100px; padding: 5px 14px;
+  font-size: 11px; font-family: 'IBM Plex Mono', monospace;
+  color: #00ff9d; letter-spacing: .08em; margin-bottom: 12px;
+}
+.hdr-badge::before {
+  content: ''; width: 7px; height: 7px;
+  background: #00ff9d; border-radius: 50%;
+  animation: blink 1.5s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+.hdr h1 { font-size: 22px; font-weight: 700; color: #fff; line-height: 1.3; }
+.hdr h1 span { color: #00ff9d; }
+.hdr p { margin-top: 6px; color: #6a9a7a; font-size: 13px; }
+.hdr-icons { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.hicon {
+  background: rgba(0,255,157,.1); border: 1px solid rgba(0,255,157,.3);
+  border-radius: 9px; padding: 6px 14px; font-size: 12px; color: #00ff9d; font-weight: 600;
+}
+
+/* ── WRAP ── */
+.wrap { max-width: 680px; margin: 0 auto; padding: 20px 16px 0; }
+
+/* ── CARD ── */
+.card {
+  background: #111827;
+  border: 1px solid #1a3a2a;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  overflow: visible; /* สำคัญมาก — ไม่ใช้ hidden เพราะ select dropdown จะโดนตัด */
+  box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+.card-hdr {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px;
+  background: linear-gradient(90deg,rgba(0,255,157,.08),transparent);
+  border-bottom: 1px solid #1a3a2a;
+  border-radius: 12px 12px 0 0;
+}
+.card-num {
+  width: 30px; height: 30px; background: #00cc7a;
+  border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 13px; color: #000; flex-shrink: 0;
+}
+.card-num.grey { background: #333; color: #666; }
+.card-title { font-size: 14px; font-weight: 700; color: #e2f0ea; }
+.card-sub { font-size: 11px; color: #6a9a7a; margin-top: 1px; }
+.card-icon { margin-left: auto; font-size: 20px; opacity: .7; }
+.card-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+/* ── LOCK ── */
+.card.locked {
+  opacity: .4;
+  pointer-events: none;
+}
+.lock-msg {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,.04);
+  border: 1px dashed rgba(255,255,255,.15);
+  border-radius: 8px; padding: 12px 14px;
+  font-size: 13px; color: rgba(255,255,255,.4);
+}
+
+/* ── FIELD ── */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label {
+  font-size: 13px; font-weight: 600; color: #6a9a7a;
+  display: flex; align-items: center; gap: 6px;
+}
+.req { color: #ff4d6d; }
+.tag {
+  margin-left: auto; background: rgba(0,255,157,.08); color: #00ff9d;
+  font-size: 9px; font-family: 'IBM Plex Mono', monospace;
+  padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(0,255,157,.2);
+}
+.note { font-size: 11px; color: rgba(106,154,122,.6); margin-top: -3px; }
+
+/* ── INPUT / TEXTAREA ── */
+input[type="text"],
+input[type="date"],
+input[type="number"],
+textarea {
+  width: 100%;
+  background: rgba(255,255,255,.05);
+  border: 1.5px solid #1a3a2a;
+  border-radius: 8px;
+  color: #e2f0ea;
+  font-family: 'Sarabun', sans-serif;
+  font-size: 16px; /* 16px+ ป้องกัน iOS zoom */
+  padding: 12px 14px;
+  outline: none;
+  min-height: 48px;
+  transition: border-color .2s, background .2s;
+}
+input:focus, textarea:focus {
+  border-color: #00cc7a;
+  background: rgba(0,255,157,.05);
+}
+input::placeholder, textarea::placeholder { color: rgba(106,154,122,.5); }
+
+/* ── SELECT — สำคัญมาก อย่าใส่ appearance override ─ */
+select {
+  width: 100%;
+  font-family: 'Sarabun', sans-serif;
+  font-size: 16px; /* 16px+ ป้องกัน iOS zoom */
+  padding: 12px 14px;
+  min-height: 48px;
+  border: 1.5px solid #1a3a2a;
+  border-radius: 8px;
+  background: #1a2818;
+  color: #e2f0ea;
+  outline: none;
+  cursor: pointer;
+  /* ไม่ใส่ appearance:none เด็ดขาด */
+}
+select:focus { border-color: #00cc7a; }
+select option { background: #111827; color: #e2f0ea; }
+
+/* ── TWO COL ── */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media(max-width:440px){ .two{ grid-template-columns: 1fr; } }
+
+/* ── STATUS OPTIONS ── */
+.status-group { display: flex; flex-direction: column; gap: 10px; }
+.status-opt {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 14px;
+  border: 2px solid #1a3a2a;
+  border-radius: 10px;
+  cursor: pointer;
+  background: rgba(255,255,255,.02);
+  transition: border-color .2s, background .2s;
+  min-height: 60px;
+  user-select: none;
+  /* ต้องเป็น label tag เพื่อให้ทั้งแถวกดได้ */
+}
+.status-opt input[type="radio"] {
+  width: 20px; height: 20px;
+  accent-color: #00cc7a;
+  flex-shrink: 0;
+}
+.status-opt .ico { font-size: 22px; flex-shrink: 0; }
+.status-opt .txt { flex: 1; }
+.status-opt .ttl { font-size: 14px; font-weight: 700; color: #e2f0ea; }
+.status-opt .dsc { font-size: 11px; color: #6a9a7a; margin-top: 2px; }
+.status-opt .bdg {
+  display: inline-block; margin-top: 3px;
+  font-size: 10px; font-family: 'IBM Plex Mono', monospace;
+  padding: 1px 8px; border-radius: 100px; font-weight: 700;
+}
+.s-ok:hover, .s-ok.sel    { border-color: #00ff9d; background: rgba(0,255,157,.08); }
+.s-ok .bdg                 { background: rgba(0,255,157,.15); color: #00ff9d; }
+.s-warn:hover,.s-warn.sel  { border-color: #ffd166; background: rgba(255,209,102,.08); }
+.s-warn .bdg               { background: rgba(255,209,102,.15); color: #ffd166; }
+.s-red:hover,.s-red.sel    { border-color: #ff4d6d; background: rgba(255,77,109,.08); }
+.s-red .bdg                { background: rgba(255,77,109,.15); color: #ff4d6d; }
+.s-info:hover,.s-info.sel  { border-color: #00c6ff; background: rgba(0,198,255,.08); }
+.s-info .bdg               { background: rgba(0,198,255,.15); color: #00c6ff; }
+
+/* ── QUICK END ── */
+.qend {
+  display: none; flex-direction: column; gap: 12px;
+  background: rgba(255,77,109,.06);
+  border: 1.5px solid rgba(255,77,109,.3);
+  border-radius: 10px; padding: 14px;
+}
+.qend.show { display: flex; }
+.qend-title { font-size: 13px; font-weight: 700; color: #ff4d6d; display: flex; align-items: center; gap: 8px; }
+
+/* ── CHECKLIST ── */
+.chklist { display: flex; flex-direction: column; gap: 10px; }
+.chk-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid #1a3a2a;
+  border-radius: 9px;
+  background: rgba(255,255,255,.02);
+  cursor: pointer;
+  min-height: 52px;
+  user-select: none;
+  transition: background .2s, border-color .2s;
+}
+.chk-item:hover { background: rgba(0,255,157,.05); border-color: #00cc7a; }
+.chk-item input[type="checkbox"] {
+  width: 22px; height: 22px;
+  accent-color: #00cc7a; flex-shrink: 0;
+}
+.chk-icon { font-size: 18px; flex-shrink: 0; }
+.chk-lbl { font-size: 14px; color: #e2f0ea; }
+
+/* ── PHOTO ── */
+.photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media(max-width:420px){ .photo-grid{ grid-template-columns: 1fr; } }
+.photo-card { background: rgba(255,255,255,.03); border: 1px solid #1a3a2a; border-radius: 10px; overflow: hidden; }
+.photo-card.wide { grid-column: span 2; }
+.photo-lbl { font-size: 11px; font-weight: 600; color: #6a9a7a; padding: 8px 12px; border-bottom: 1px solid #1a3a2a; background: rgba(0,255,157,.04); display: flex; align-items: center; gap: 5px; }
+.photo-box { position: relative; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.2); overflow: hidden; }
+.photo-box img { width: 100%; max-height: 170px; object-fit: cover; display: none; }
+.photo-box img.loaded { display: block; }
+.photo-ph { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 14px; }
+.photo-ph .pi { font-size: 28px; opacity: .5; }
+.photo-ph p { font-size: 10px; color: #6a9a7a; text-align: center; }
+.photo-ok { position: absolute; top: 7px; right: 7px; background: #00ff9d; color: #000; font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 100px; display: none; }
+.photo-ok.show { display: block; }
+.photo-btns { display: flex; border-top: 1px solid #1a3a2a; }
+.pbtn {
+  flex: 1; background: transparent; border: none;
+  color: #6a9a7a; font-family: 'Sarabun', sans-serif;
+  font-size: 13px; padding: 12px 6px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  gap: 5px; transition: background .15s, color .15s;
+  border-right: 1px solid #1a3a2a;
+  min-height: 48px;
+}
+.pbtn:last-child { border-right: none; }
+.pbtn:hover { background: rgba(0,255,157,.08); color: #00ff9d; }
+.pbtn.cam { color: #00ff9d; }
+.pbtn.del { color: #ff4d6d; display: none; }
+.pbtn.del.show { display: flex; }
+.pbtn input[type="file"] { display: none; }
+
+/* ── BUTTONS ── */
+.btn-submit {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg,#007a45,#00cc7a);
+  color: #000; border: none; border-radius: 10px;
+  font-family: 'Sarabun', sans-serif; font-size: 16px; font-weight: 700;
+  padding: 14px 36px; cursor: pointer; min-height: 52px;
+  transition: all .2s; box-shadow: 0 4px 18px rgba(0,255,157,.3);
+}
+.btn-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(0,255,157,.4); }
+.btn-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+.btn-qsub {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(135deg,#880022,#cc0033);
+  color: #fff; border: none; border-radius: 8px;
+  font-family: 'Sarabun', sans-serif; font-size: 15px; font-weight: 700;
+  padding: 13px 20px; cursor: pointer; min-height: 52px;
+  box-shadow: 0 4px 14px rgba(255,0,50,.3); transition: all .2s;
+}
+.btn-qsub:hover { transform: translateY(-1px); }
+.btn-reset {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: transparent; color: #6a9a7a;
+  border: 1px solid #1a3a2a; border-radius: 10px;
+  font-family: 'Sarabun', sans-serif; font-size: 14px;
+  padding: 12px 22px; cursor: pointer; min-height: 48px; transition: all .2s;
+}
+.btn-reset:hover { color: #e2f0ea; border-color: #6a9a7a; }
+.sub-zone { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 10px 0 6px; }
+
+/* ── FOOTER ── */
+.footer { text-align: center; padding: 20px 16px 0; color: #6a9a7a; font-size: 11px; line-height: 1.8; }
+.footer span { color: #00ff9d; font-family: 'IBM Plex Mono', monospace; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: #00ff9d; color: #000;
+  padding: 12px 24px; border-radius: 100px;
+  font-weight: 700; font-size: 14px;
+  transition: transform .3s; z-index: 999;
+  box-shadow: 0 6px 28px rgba(0,255,157,.4); white-space: nowrap;
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+#toast.err { background: #ff4d6d; color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-badge">EXHAUST FAN MAINTENANCE FORM v2</div>
+  <h1>แบบฟอร์มบำรุงรักษา<br><span>พัดลมดูดอากาศ Kruger</span></h1>
+  <p>Exhaust Fan — Preventive Maintenance Record</p>
+  <div class="hdr-icons">
+    <div class="hicon">🌀 Kruger</div>
+    <div class="hicon">🔧 PM</div>
+    <div class="hicon">📸 บันทึกรูป</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ══ 01: ข้อมูลทั่วไป ══ -->
+<div class="card">
+  <div class="card-hdr">
+    <div class="card-num">01</div>
+    <div><div class="card-title">ข้อมูลทั่วไป</div><div class="card-sub">General Information</div></div>
+    <div class="card-icon">📋</div>
+  </div>
+  <div class="card-body">
+
+    <div class="two">
+      <div class="field">
+        <label>ชั้น <span class="req">*</span></label>
+        <select id="f-floor">
+          <option value="">-- เลือกชั้น --</option>
+          <option>ชั้น B4</option><option>ชั้น B3</option><option>ชั้น B2</option><option>ชั้น B1</option>
+          <option>ชั้น M</option>
+          <option>ชั้น 1</option><option>ชั้น 2</option><option>ชั้น 3</option><option>ชั้น 4</option>
+          <option>ชั้น 5</option><option>ชั้น 6</option><option>ชั้น 7</option><option>ชั้น 8</option>
+          <option>ชั้น 9</option><option>ชั้น 10</option><option>ชั้น 11</option><option>ชั้น 12</option>
+          <option>ชั้น 13</option><option>ชั้น 14</option><option>ชั้น 15</option><option>ชั้น 16</option>
+          <option>ชั้น 17</option><option>ชั้น 18</option><option>ชั้น 19</option><option>ชั้น 20</option>
+          <option>ชั้น 21</option><option>ชั้น 22</option><option>ชั้น 23</option><option>ชั้น 24</option>
+          <option>ชั้น 25</option><option>ชั้น 26</option><option>ชั้น 27</option><option>ชั้น 28</option>
+          <option>ชั้น Roof</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>โซน <span class="req">*</span></label>
+        <select id="f-zone">
+          <option value="">-- เลือกโซน --</option>
+          <option>โซน A</option><option>โซน B</option><option>โซน C</option>
+          <option>โซน D</option><option>โซน PC</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>ห้อง / สถานที่ติดตั้ง <span class="req">*</span><span class="tag">LOCATION</span></label>
+      <input type="text" id="f-location" placeholder="เช่น ห้องน้ำชาย, ครัว, ห้อง Server">
+    </div>
+
+    <div class="field">
+      <label>ผู้ปฏิบัติงาน <span class="req">*</span></label>
+      <select id="f-operator">
+        <option value="">-- เลือกผู้ปฏิบัติงาน --</option>
+        <option>อุทัย</option>
+        <option>อดิศักดิ์</option>
+        <option>วิรัตน์</option>
+        <option>ปฏิภาณ</option>
+        <option>ยุทธชัย</option>
+        <option>ปภัสรา</option>
+        <option>พรพรหม</option>
+        <option>เกียรติศักดิ์</option>
+        <option>ภัทธดล</option>
+      </select>
+    </div>
+
+    <div class="two">
+      <div class="field">
+        <label>รุ่นเครื่อง <span class="req">*</span><span class="tag">MODEL</span></label>
+        <select id="f-model" onchange="checkOther(this)">
+          <option value="">-- เลือกรุ่น --</option>
+          <option>Kruger KCE-160X</option>
+          <option>Kruger KCE-250X</option>
+          <option>Kruger KCE-400</option>
+          <option>Kruger KCE-600</option>
+          <option>Kruger FSA200D</option>
+          <option>Kruger FSA220D</option>
+          <option>Kruger FSA250D</option>
+          <option>อื่นๆ (ระบุด้านล่าง)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>หมายเลขครุภัณฑ์<span class="tag">ASSET NO.</span></label>
+        <input type="text" id="f-asset" placeholder="เช่น 02-2567-...">
+      </div>
+      <div class="field">
+        <label>หมายเลขเครื่องจักร<span class="tag">MACHINE ID</span></label>
+        <input type="text" id="f-machineid" placeholder="เช่น 1EF-8/53">
+      </div>
+    </div>
+
+    <div class="field" id="other-field" style="display:none;">
+      <label>ระบุรุ่นเครื่อง <span class="req">*</span></label>
+      <input type="text" id="f-other" placeholder="เช่น Kruger XYZ-100">
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ 02: วันที่ + สถานะ ══ -->
+<div class="card">
+  <div class="card-hdr">
+    <div class="card-num">02</div>
+    <div><div class="card-title">วันที่และสถานะ</div><div class="card-sub">Date & Work Status</div></div>
+    <div class="card-icon">📅</div>
+  </div>
+  <div class="card-body">
+
+    <div class="field">
+      <label>วันที่ปฏิบัติงาน <span class="req">*</span><span class="tag">DATE</span></label>
+      <input type="date" id="f-date">
+    </div>
+
+    <p class="note">⚠️ เลือกสถานะก่อน — เลือก <strong>"ดำเนินการได้"</strong> จึงจะกรอกส่วนถัดไปได้</p>
+
+    <div class="status-group">
+      <label class="status-opt s-ok" onclick="setStatus(this,'done')">
+        <input type="radio" name="st" value="done">
+        <div class="ico">✅</div>
+        <div class="txt">
+          <div class="ttl">ดำเนินการได้</div>
+          <div class="dsc">PM เสร็จสมบูรณ์</div>
+          <span class="bdg">→ กรอกข้อมูลส่วนถัดไปได้</span>
+        </div>
+      </label>
+      <label class="status-opt s-warn" onclick="setStatus(this,'unavail')">
+        <input type="radio" name="st" value="unavail">
+        <div class="ico">🚫</div>
+        <div class="txt">
+          <div class="ttl">เจ้าหน้าที่ไม่สะดวก</div>
+          <div class="dsc">ไม่สามารถเข้าดำเนินการได้</div>
+          <span class="bdg">→ จบแบบฟอร์ม</span>
+        </div>
+      </label>
+      <label class="status-opt s-red" onclick="setStatus(this,'broken')">
+        <input type="radio" name="st" value="broken">
+        <div class="ico">🔴</div>
+        <div class="txt">
+          <div class="ttl">เครื่องชำรุด / รออะไหล่</div>
+          <div class="dsc">พบความเสียหาย</div>
+          <span class="bdg">→ จบแบบฟอร์ม</span>
+        </div>
+      </label>
+      <label class="status-opt s-info" onclick="setStatus(this,'reschedule')">
+        <input type="radio" name="st" value="reschedule">
+        <div class="ico">📅</div>
+        <div class="txt">
+          <div class="ttl">นัดใหม่</div>
+          <div class="dsc">เลื่อนนัดออกไป</div>
+          <span class="bdg">→ จบแบบฟอร์ม</span>
+        </div>
+      </label>
+    </div>
+
+    <!-- Quick end -->
+    <div class="qend" id="qend">
+      <div class="qend-title">⛔ ไม่สามารถดำเนินการได้ — กรุณาระบุเหตุผล</div>
+      <div class="field">
+        <label>หมายเหตุ / เหตุผล <span class="req">*</span></label>
+        <textarea id="f-qremark" rows="3" placeholder="ระบุเหตุผล..."></textarea>
+      </div>
+      <button class="btn-qsub" onclick="quickSubmit()">📤 ส่งแบบฟอร์ม (ไม่ดำเนินการ)</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ 03: รายการตรวจสอบ ══ -->
+<div class="card locked" id="card3">
+  <div class="card-hdr">
+    <div class="card-num grey" id="num3">03</div>
+    <div><div class="card-title">รายการตรวจสอบ</div><div class="card-sub">Maintenance Checklist</div></div>
+    <div class="card-icon">✅</div>
+  </div>
+  <div class="card-body">
+    <div class="lock-msg" id="lock3">🔒 เลือก <strong style="margin:0 4px">"ดำเนินการได้"</strong> ในข้อ 2 ก่อน</div>
+    <div class="chklist" id="chklist" style="display:none;">
+      <label class="chk-item">
+        <input type="checkbox" id="c1">
+        <span class="chk-icon">🧹</span>
+        <span class="chk-lbl">ทำความสะอาดใบพัดและตัวเครื่อง</span>
+      </label>
+      <label class="chk-item">
+        <input type="checkbox" id="c2">
+        <span class="chk-icon">🔄</span>
+        <span class="chk-lbl">ทดสอบการทำงานหลังบำรุงรักษา</span>
+      </label>
+      <label class="chk-item">
+        <input type="checkbox" id="c3">
+        <span class="chk-icon">🔊</span>
+        <span class="chk-lbl">ตรวจสอบเสียงและการสั่นสะเทือนผิดปกติ</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 04: ภาพถ่าย ══ -->
+<div class="card locked" id="card4">
+  <div class="card-hdr">
+    <div class="card-num grey" id="num4">04</div>
+    <div><div class="card-title">ภาพถ่ายประกอบ</div><div class="card-sub">Photo Evidence</div></div>
+    <div class="card-icon">📸</div>
+  </div>
+  <div class="card-body">
+    <div class="lock-msg" id="lock4">🔒 เลือก <strong style="margin:0 4px">"ดำเนินการได้"</strong> ในข้อ 2 ก่อน</div>
+    <div id="photos" style="display:none;">
+      <p class="note" style="margin-bottom:12px;">กด 📷 เปิดกล้อง หรือ 🗂️ เลือกจากอัลบั้ม</p>
+      <div class="photo-grid">
+
+        <div class="photo-card">
+          <div class="photo-lbl">🔢 หมายเลขเครื่องจักร</div>
+          <div class="photo-box">
+            <img id="img1" alt=""><span class="photo-ok" id="ok1">✓ OK</span>
+            <div class="photo-ph" id="ph1"><div class="pi">📷</div><p>ถ่ายป้ายหมายเลขเครื่อง</p></div>
+          </div>
+          <div class="photo-btns">
+            <button class="pbtn cam" onclick="document.getElementById('ic1').click()">
+              📷 กล้อง<input type="file" id="ic1" accept="image/*" capture="environment" onchange="gotPhoto(this,1)">
+            </button>
+            <button class="pbtn" onclick="document.getElementById('if1').click()">
+              🗂️ อัลบั้ม<input type="file" id="if1" accept="image/*" onchange="gotPhoto(this,1)">
+            </button>
+            <button class="pbtn del" id="del1" onclick="delPhoto(1)">🗑️</button>
+          </div>
+        </div>
+
+        <div class="photo-card">
+          <div class="photo-lbl">🏷️ หมายเลขครุภัณฑ์</div>
+          <div class="photo-box">
+            <img id="img2" alt=""><span class="photo-ok" id="ok2">✓ OK</span>
+            <div class="photo-ph" id="ph2"><div class="pi">📷</div><p>ถ่ายป้ายหมายเลขครุภัณฑ์</p></div>
+          </div>
+          <div class="photo-btns">
+            <button class="pbtn cam" onclick="document.getElementById('ic2').click()">
+              📷 กล้อง<input type="file" id="ic2" accept="image/*" capture="environment" onchange="gotPhoto(this,2)">
+            </button>
+            <button class="pbtn" onclick="document.getElementById('if2').click()">
+              🗂️ อัลบั้ม<input type="file" id="if2" accept="image/*" onchange="gotPhoto(this,2)">
+            </button>
+            <button class="pbtn del" id="del2" onclick="delPhoto(2)">🗑️</button>
+          </div>
+        </div>
+
+        <div class="photo-card wide">
+          <div class="photo-lbl">📍 สถานที่ติดตั้ง</div>
+          <div class="photo-box" style="min-height:150px;">
+            <img id="img3" alt=""><span class="photo-ok" id="ok3">✓ OK</span>
+            <div class="photo-ph" id="ph3"><div class="pi">📷</div><p>ถ่ายรูปพัดลมและสถานที่ติดตั้ง</p></div>
+          </div>
+          <div class="photo-btns">
+            <button class="pbtn cam" onclick="document.getElementById('ic3').click()">
+              📷 กล้อง<input type="file" id="ic3" accept="image/*" capture="environment" onchange="gotPhoto(this,3)">
+            </button>
+            <button class="pbtn" onclick="document.getElementById('if3').click()">
+              🗂️ อัลบั้ม<input type="file" id="if3" accept="image/*" onchange="gotPhoto(this,3)">
+            </button>
+            <button class="pbtn del" id="del3" onclick="delPhoto(3)">🗑️</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 05: หมายเหตุ ══ -->
+<div class="card locked" id="card5">
+  <div class="card-hdr">
+    <div class="card-num grey" id="num5">05</div>
+    <div><div class="card-title">หมายเหตุเพิ่มเติม</div><div class="card-sub">Additional Notes</div></div>
+    <div class="card-icon">📝</div>
+  </div>
+  <div class="card-body">
+    <div class="lock-msg" id="lock5">🔒 เลือก <strong style="margin:0 4px">"ดำเนินการได้"</strong> ในข้อ 2 ก่อน</div>
+    <div id="notearea" style="display:none;">
+      <div class="field">
+        <label>หมายเหตุ / ปัญหาที่พบ</label>
+        <textarea id="f-remark" rows="3" placeholder="ระบุปัญหาที่พบ หรือรายละเอียดเพิ่มเติม..."></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUBMIT -->
+<div class="sub-zone" id="main-submit" style="display:none;">
+  <button class="btn-submit" onclick="doSubmit()">📤 ส่งแบบฟอร์ม</button>
+  <button class="btn-reset" onclick="doReset()">🔄 ล้างข้อมูล</button>
+</div>
+<div class="sub-zone" id="reset-only">
+  <button class="btn-reset" onclick="doReset()">🔄 ล้างข้อมูล</button>
+</div>
+
+<div class="footer"><span>Exhaust Fan PM System — Kruger</span><br>ชั้น B4–28 | โซน A–D, PC</div>
+
+</div><!-- /wrap -->
+<div id="toast"></div>
+
+<script>
+const GS = "https://script.google.com/macros/s/AKfycbzvXJKjJy0GWmvGLJBLGrO63vwWF7haZs4Ibn4_3BhZ51YKxyW2fX8thfhYHa95n_rL/exec";
+const photos = {};
+
+// ── INIT ──
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+
+// ── OTHER MODEL ──
+function checkOther(sel) {
+  const show = sel.value === 'อื่นๆ (ระบุด้านล่าง)';
+  document.getElementById('other-field').style.display = show ? 'flex' : 'none';
+}
+
+function getModel() {
+  const v = document.getElementById('f-model').value;
+  return v === 'อื่นๆ (ระบุด้านล่าง)'
+    ? (document.getElementById('f-other').value || 'อื่นๆ') : v;
+}
+
+// ── STATUS ──
+function setStatus(el, val) {
+  document.querySelectorAll('.status-opt').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+
+  const unlock = val === 'done';
+  const showPhoto = val === 'done' || val === 'broken';
+
+  // card3 checklist
+  setCard('card3','num3','lock3','chklist', unlock ? 'flex' : null);
+  // card4 photo
+  setCard('card4','num4','lock4','photos', showPhoto ? 'block' : null);
+  // card5 note
+  setCard('card5','num5','lock5','notearea', showPhoto ? 'block' : null);
+
+  // quick end
+  const qend = document.getElementById('qend');
+  const showQend = !unlock;
+  qend.classList.toggle('show', showQend);
+
+  document.getElementById('main-submit').style.display = (unlock || showPhoto) ? 'flex' : 'none';
+  document.getElementById('reset-only').style.display = 'flex';
+
+  if (showQend) setTimeout(() => qend.scrollIntoView({behavior:'smooth',block:'center'}), 150);
+  if (showPhoto && !unlock) setTimeout(() => document.getElementById('card4').scrollIntoView({behavior:'smooth',block:'start'}), 150);
+}
+
+function setCard(cardId, numId, lockId, contentId, display) {
+  const card = document.getElementById(cardId);
+  const num  = document.getElementById(numId);
+  const lock = document.getElementById(lockId);
+  const cont = document.getElementById(contentId);
+  if (display) {
+    card.classList.remove('locked');
+    num.classList.remove('grey'); num.classList.add('card-num');
+    lock.style.display = 'none';
+    cont.style.display = display;
+  } else {
+    card.classList.add('locked');
+    num.classList.add('grey');
+    lock.style.display = 'flex';
+    cont.style.display = 'none';
+  }
+}
+
+// ── PHOTO ──
+function gotPhoto(input, slot) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { alert('กรุณาเลือกไฟล์รูปภาพ'); input.value=''; return; }
+  const ph = document.getElementById('ph'+slot);
+  ph.innerHTML = '<div class="pi">⏳</div><p style="color:#00ff9d">กำลังบีบอัด...</p>';
+  const origKB = Math.round(file.size/1024);
+  compressImg(file, b64 => {
+    if (!b64) { alert('โหลดรูปไม่ได้'); return; }
+    photos[slot] = b64;
+    const img = document.getElementById('img'+slot);
+    img.src = b64; img.classList.add('loaded');
+    ph.style.display = 'none';
+    document.getElementById('ok'+slot).classList.add('show');
+    document.getElementById('del'+slot).classList.add('show');
+  });
+}
+
+function delPhoto(slot) {
+  const img = document.getElementById('img'+slot);
+  const ph  = document.getElementById('ph'+slot);
+  img.src = ''; img.classList.remove('loaded');
+  ph.style.display = 'flex';
+  ph.innerHTML = '<div class="pi">📷</div><p>กดปุ่มด้านล่าง</p>';
+  document.getElementById('ok'+slot).classList.remove('show');
+  document.getElementById('del'+slot).classList.remove('show');
+  delete photos[slot];
+  ['ic','if'].forEach(p => { const el=document.getElementById(p+slot); if(el) el.value=''; });
+}
+
+function compressImg(file, cb) {
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      let w=img.width, h=img.height;
+      const maxW=800, maxH=800;
+      if (w>maxW||h>maxH) { const sc=Math.min(maxW/w,maxH/h); w=Math.round(w*sc); h=Math.round(h*sc); }
+      const c = document.createElement('canvas');
+      c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      cb(c.toDataURL('image/jpeg',0.65));
+    };
+    img.onerror = () => cb(e.target.result);
+    img.src = e.target.result;
+  };
+  r.onerror = () => cb(null);
+  r.readAsDataURL(file);
+}
+
+function countPhotos() { return Object.keys(photos).length; }
+
+function getChecklist() {
+  const items = [
+    {id:'c1',lbl:'ทำความสะอาดใบพัดและตัวเครื่อง'},
+    {id:'c2',lbl:'ทดสอบการทำงานหลังบำรุงรักษา'},
+    {id:'c3',lbl:'ตรวจสอบเสียงและการสั่นสะเทือนผิดปกติ'},
+  ];
+  const done = items.filter(i=>document.getElementById(i.id)?.checked).map(i=>i.lbl);
+  return done.length ? done.join(', ') : '-';
+}
+
+// ── QUICK SUBMIT ──
+async function quickSubmit() {
+  const req = [['f-floor','ชั้น'],['f-zone','โซน'],['f-location','สถานที่'],['f-operator','ผู้ปฏิบัติงาน'],['f-model','รุ่นเครื่อง'],['f-date','วันที่']];
+  for (const [id,lbl] of req) { if (!document.getElementById(id).value) { alert('⚠️ กรุณากรอก: '+lbl); return; } }
+  const st = document.querySelector('input[name="st"]:checked');
+  if (!st) { alert('⚠️ กรุณาเลือกสถานะ'); return; }
+  const btn = document.querySelector('.btn-qsub');
+  btn.textContent='⏳ กำลังส่ง...'; btn.disabled=true;
+  const stMap = {unavail:'🚫 เจ้าหน้าที่ไม่สะดวก',broken:'🔴 เครื่องชำรุด/รออะไหล่',reschedule:'📅 นัดใหม่'};
+  const payload = {
+    date:document.getElementById('f-date').value,
+    floor:document.getElementById('f-floor').value,
+    zone:document.getElementById('f-zone').value,
+    location:document.getElementById('f-location').value,
+    operator:document.getElementById('f-operator').value,
+    machine_no:getModel(),
+    machine_id:document.getElementById('f-machineid').value,
+    asset_no:document.getElementById('f-asset').value,
+    checklist:'-',
+    work_status:st.value,
+    status_label:stMap[st.value]||st.value,
+    remark:document.getElementById('f-qremark').value,
+    photos:[]
+  };
+  try {
+    await fetch(GS,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const cnt = countPhotos();
+    if (cnt>0) {
+      btn.textContent='⏳ อัปโหลดรูป '+cnt+' ใบ...';
+      for (let i=1;i<=3;i++) {
+        if (!photos[i]) continue;
+        await fetch(GS,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({type:'PHOTO_ONLY',floor:payload.floor,zone:payload.zone,
+            machine_no:payload.machine_no,machine_id:payload.machine_id,
+            asset_no:payload.asset_no,date:payload.date,status:st.value,photo_index:i,photo:photos[i]})});
+      }
+      toast('✅ บันทึกแล้ว | รูป '+cnt+' ใบ');
+    } else toast('✅ บันทึกเรียบร้อย — '+(stMap[st.value]||''));
+  } catch(e) { toast('❌ '+e.message, true); }
+  finally { btn.textContent='📤 ส่งแบบฟอร์ม (ไม่ดำเนินการ)'; btn.disabled=false; }
+}
+
+// ── MAIN SUBMIT ──
+async function doSubmit() {
+  const req = [['f-floor','ชั้น'],['f-zone','โซน'],['f-location','สถานที่'],['f-operator','ผู้ปฏิบัติงาน'],['f-model','รุ่นเครื่อง'],['f-date','วันที่']];
+  for (const [id,lbl] of req) { if (!document.getElementById(id).value) { alert('⚠️ กรุณากรอก: '+lbl); return; } }
+  const btn = document.querySelector('#main-submit .btn-submit');
+  const cnt = countPhotos();
+  btn.textContent = cnt>0 ? '⏳ อัปโหลด '+cnt+' รูป...' : '⏳ กำลังส่ง...';
+  btn.disabled=true;
+  const st = document.querySelector('input[name="st"]:checked');
+  const stVal = st ? st.value : 'done';
+  const stMap = {done:'✅ ดำเนินการได้',unavail:'🚫 เจ้าหน้าที่ไม่สะดวก',broken:'🔴 เครื่องชำรุด/รออะไหล่',reschedule:'📅 นัดใหม่'};
+  const payload = {
+    date:document.getElementById('f-date').value,
+    floor:document.getElementById('f-floor').value,
+    zone:document.getElementById('f-zone').value,
+    location:document.getElementById('f-location').value,
+    operator:document.getElementById('f-operator').value,
+    machine_no:getModel(),
+    machine_id:document.getElementById('f-machineid').value,
+    asset_no:document.getElementById('f-asset').value,
+    checklist:getChecklist(),
+    work_status:stVal,
+    status_label:stMap[stVal]||stMap['done'],
+    remark:document.getElementById('f-remark').value,
+    photos:[]
+  };
+  try {
+    await fetch(GS,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if (cnt>0) {
+      btn.textContent='⏳ อัปโหลดรูป '+cnt+' ใบ...';
+      for (let i=1;i<=3;i++) {
+        if (!photos[i]) continue;
+        await fetch(GS,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({type:'PHOTO_ONLY',floor:payload.floor,zone:payload.zone,
+            machine_no:payload.machine_no,machine_id:payload.machine_id,
+            asset_no:payload.asset_no,date:payload.date,
+            status:stVal,status_label:stMap[stVal],photo_index:i,photo:photos[i]})});
+      }
+      toast('✅ ส่งสำเร็จ! รูป '+cnt+' ใบ');
+    } else toast('✅ ส่งข้อมูลเรียบร้อยแล้ว!');
+  } catch(e) { toast('❌ '+e.message,true); }
+  finally { btn.textContent='📤 ส่งแบบฟอร์ม'; btn.disabled=false; }
+}
+
+// ── RESET ──
+function doReset() {
+  if (!confirm('ยืนยันล้างข้อมูลทั้งหมด?')) return;
+  document.querySelectorAll('input[type="text"],input[type="date"],input[type="number"],textarea')
+    .forEach(el => el.value = el.type==='date' ? new Date().toISOString().split('T')[0] : '');
+  document.querySelectorAll('select').forEach(el => el.selectedIndex=0);
+  document.querySelectorAll('input[type="radio"],input[type="checkbox"]').forEach(el => el.checked=false);
+  document.querySelectorAll('.status-opt').forEach(el => el.classList.remove('sel'));
+  ['card3','card4','card5'].forEach(id => {
+    document.getElementById(id).classList.add('locked');
+  });
+  document.getElementById('num3').className='card-num grey';
+  document.getElementById('num4').className='card-num grey';
+  document.getElementById('num5').className='card-num grey';
+  ['lock3','lock4','lock5'].forEach(id => document.getElementById(id).style.display='flex');
+  document.getElementById('chklist').style.display='none';
+  document.getElementById('photos').style.display='none';
+  document.getElementById('notearea').style.display='none';
+  document.getElementById('qend').classList.remove('show');
+  document.getElementById('main-submit').style.display='none';
+  document.getElementById('other-field').style.display='none';
+  for (let i=1;i<=3;i++) delPhoto(i);
+}
+
+// ── TOAST ──
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.className=err?'err':'';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),4000);
+}
+</script>
+</body>
+</html>
